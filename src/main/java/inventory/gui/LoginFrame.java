@@ -34,7 +34,6 @@ public class LoginFrame extends JFrame implements ActionListener {
                 BorderFactory.createEmptyBorder(2, 8, 2, 8)
         );
 
-        // Top Accent Header Bar
         JPanel headerBanner = new JPanel();
         headerBanner.setLayout(null);
         headerBanner.setBounds(0, 0, 450, 70);
@@ -114,7 +113,7 @@ public class LoginFrame extends JFrame implements ActionListener {
                     new MainFrame().setVisible(true);
                     this.dispose();
                 } else {
-                    JOptionPane.showMessageDialog(this, "Invalid credentials. Default: admin / admin123", "Access Denied", JOptionPane.ERROR_MESSAGE);
+                    JOptionPane.showMessageDialog(this, "Invalid Credential!", "Access Denied", JOptionPane.ERROR_MESSAGE);
                 }
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(this, "Database error: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);

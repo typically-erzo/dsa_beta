@@ -20,11 +20,13 @@ public class SupplierPanel extends JPanel implements ActionListener {
 
     private JTable table;
     private DefaultTableModel tableModel;
-    private JTextField idField, nameField, contactField, addressField;
-    private JButton addButton, updateButton, deleteButton, clearButton;
+    private JTextField searchField, idField, nameField, contactField, addressField;
+    private JButton searchButton, showAllButton, addButton, updateButton, deleteButton, clearButton;
     private SupplierRegistryService supplierService;
+    private MainFrame mainFrame;
 
-    public SupplierPanel() {
+    public SupplierPanel(MainFrame mainFrame) {
+        this.mainFrame = mainFrame;
         supplierService = new SupplierRegistryService();
         setLayout(null); // Pure absolute layout
         setBounds(0, 0, 950, 620);
@@ -39,6 +41,29 @@ public class SupplierPanel extends JPanel implements ActionListener {
                 BorderFactory.createEmptyBorder(2, 8, 2, 8)
         );
 
+        JLabel lblSearch = new JLabel("Search Supplier:");
+        lblSearch.setBounds(25, 15, 115, 30);
+        lblSearch.setFont(labelFont);
+        lblSearch.setForeground(new Color(31, 41, 55));
+        add(lblSearch);
+
+        searchField = new JTextField();
+        searchField.setBounds(140, 15, 280, 30);
+        styleTextField(searchField, fieldFont, fieldBorder);
+        add(searchField);
+
+        searchButton = new JButton("Search (Hash)");
+        searchButton.setBounds(430, 15, 135, 30);
+        styleButton(searchButton, new Color(37, 99, 235), btnFont);
+        searchButton.addActionListener(this);
+        add(searchButton);
+
+        showAllButton = new JButton("Show All");
+        showAllButton.setBounds(575, 15, 110, 30);
+        styleButton(showAllButton, new Color(100, 116, 139), btnFont);
+        showAllButton.addActionListener(this);
+        add(showAllButton);
+
         tableModel = new DefaultTableModel(new String[]{"Supplier ID", "Name", "Contact Info", "Address"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -49,7 +74,7 @@ public class SupplierPanel extends JPanel implements ActionListener {
         styleTable(table);
 
         JScrollPane scrollPane = new JScrollPane(table);
-        scrollPane.setBounds(25, 20, 895, 290);
+        scrollPane.setBounds(25, 55, 895, 255);
         scrollPane.setBorder(BorderFactory.createLineBorder(new Color(203, 213, 225), 1));
         scrollPane.getViewport().setBackground(Color.WHITE);
         add(scrollPane);
@@ -192,7 +217,48 @@ public class SupplierPanel extends JPanel implements ActionListener {
 
     @Override
     public void actionPerformed(ActionEvent e) {
-        if (e.getSource() == addButton) {
+        if (e.getSource() == searchButton) {
+            String query = searchField.getText().trim();
+            if (query.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Enter a Supplier ID or Name to search.", "Search Input", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            try {
+                List<Supplier> suppliers = supplierService.getAllSuppliers();
+                SupplierHashTable hashTable = new SupplierHashTable();
+                for (Supplier s : suppliers) {
+                    hashTable.put(s);
+                }
+
+                tableModel.setRowCount(0);
+                Supplier exactMatch = hashTable.get(query); // O(1) direct HashTable lookup
+                if (exactMatch != null) {
+                    tableModel.addRow(new Object[]{
+                            exactMatch.getId(), exactMatch.getName(), exactMatch.getContactInfo(), exactMatch.getAddress()
+                    });
+                } else {
+                    String lowerQuery = query.toLowerCase();
+                    for (Supplier s : hashTable.getAllSuppliers()) {
+                        if (s.getId().toLowerCase().contains(lowerQuery)
+                                || s.getName().toLowerCase().contains(lowerQuery)) {
+                            tableModel.addRow(new Object[]{
+                                    s.getId(), s.getName(), s.getContactInfo(), s.getAddress()
+                            });
+                        }
+                    }
+                }
+
+                if (tableModel.getRowCount() == 0) {
+                    JOptionPane.showMessageDialog(this, "No suppliers matched '" + query + "'.", "No Results", JOptionPane.INFORMATION_MESSAGE);
+                    refreshTable();
+                }
+            } catch (SQLException ex) {
+                JOptionPane.showMessageDialog(this, "Error searching suppliers: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            }
+        } else if (e.getSource() == showAllButton) {
+            searchField.setText("");
+            refreshTable();
+        } else if (e.getSource() == addButton) {
             if (!idField.isEnabled()) {
                 JOptionPane.showMessageDialog(this,
                         "You have selected an existing supplier row.\nClick 'Clear Form' to enter a new Supplier ID, or click 'Update Selected' to update this supplier.",
@@ -219,8 +285,15 @@ public class SupplierPanel extends JPanel implements ActionListener {
                 refreshTable();
                 clearForm();
                 JOptionPane.showMessageDialog(this, "Supplier added successfully.");
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "Error adding supplier: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            } catch (SQLException ex) {
+                if (ex.getErrorCode() == 1062) {
+                    JOptionPane.showMessageDialog(this,
+                            "Supplier ID '" + id + "' already exists.\nPlease use a unique Supplier ID.",
+                            "Duplicate Supplier ID",
+                            JOptionPane.WARNING_MESSAGE);
+                } else {
+                    JOptionPane.showMessageDialog(this, "Error adding supplier: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+                }
             }
         } else if (e.getSource() == updateButton) {
             String id = idField.getText().trim();
@@ -251,13 +324,32 @@ public class SupplierPanel extends JPanel implements ActionListener {
                 JOptionPane.showMessageDialog(this, "Select a supplier to delete.", "Warning", JOptionPane.WARNING_MESSAGE);
                 return;
             }
+            int confirm = JOptionPane.showConfirmDialog(this,
+                    "Are you sure you want to delete Supplier '" + id + "'?\nAny products linked to this supplier may also be removed.",
+                    "Confirm Delete",
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.WARNING_MESSAGE);
+            if (confirm != JOptionPane.YES_OPTION) {
+                return;
+            }
             try {
                 supplierService.deleteSupplier(id);
-                refreshTable();
                 clearForm();
+                if (mainFrame != null) {
+                    mainFrame.refreshDependentPanel();
+                } else {
+                    refreshTable();
+                }
                 JOptionPane.showMessageDialog(this, "Supplier deleted successfully.");
             } catch (SQLException ex) {
-                JOptionPane.showMessageDialog(this, "Error deleting supplier: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+                if (ex.getErrorCode() == 1451) {
+                    JOptionPane.showMessageDialog(this,
+                            "Cannot delete Supplier '" + id + "' because existing products still reference it.\nDelete or reassign those products first.",
+                            "Supplier In Use",
+                            JOptionPane.WARNING_MESSAGE);
+                } else {
+                    JOptionPane.showMessageDialog(this, "Error deleting supplier: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+                }
             }
         } else if (e.getSource() == clearButton) {
             clearForm();
