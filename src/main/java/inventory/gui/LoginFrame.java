@@ -2,6 +2,8 @@ package inventory.gui;
 
 import inventory.database.DBConnection;
 import javax.swing.*;
+import javax.swing.border.Border;
+import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.sql.Connection;
@@ -15,34 +17,77 @@ public class LoginFrame extends JFrame implements ActionListener {
 
     public LoginFrame() {
         setTitle("Inventory Management System - Login");
-        setSize(450, 320);
+        setSize(450, 330);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         setResizable(false);
         setLayout(null); // Pure absolute layout
+        getContentPane().setBackground(new Color(244, 246, 249));
 
-        JLabel titleLabel = new JLabel("System Login");
-        titleLabel.setBounds(185, 30, 200, 30);
-        add(titleLabel);
+        Font titleFont = new Font("Segoe UI", Font.BOLD, 20);
+        Font subtitleFont = new Font("Segoe UI", Font.PLAIN, 12);
+        Font labelFont = new Font("Segoe UI", Font.BOLD, 13);
+        Font fieldFont = new Font("Segoe UI", Font.PLAIN, 13);
+
+        Border fieldBorder = BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(203, 213, 225), 1),
+                BorderFactory.createEmptyBorder(2, 8, 2, 8)
+        );
+
+        // Top Accent Header Bar
+        JPanel headerBanner = new JPanel();
+        headerBanner.setLayout(null);
+        headerBanner.setBounds(0, 0, 450, 70);
+        headerBanner.setBackground(new Color(30, 58, 138));
+        add(headerBanner);
+
+        JLabel titleLabel = new JLabel("System Login", SwingConstants.CENTER);
+        titleLabel.setBounds(0, 12, 450, 28);
+        titleLabel.setFont(titleFont);
+        titleLabel.setForeground(Color.WHITE);
+        headerBanner.add(titleLabel);
+
+        JLabel subLabel = new JLabel("Inventory Management Portal", SwingConstants.CENTER);
+        subLabel.setBounds(0, 40, 450, 20);
+        subLabel.setFont(subtitleFont);
+        subLabel.setForeground(new Color(191, 219, 254));
+        headerBanner.add(subLabel);
 
         JLabel userLabel = new JLabel("Username:");
-        userLabel.setBounds(60, 90, 100, 25);
+        userLabel.setBounds(55, 100, 100, 30);
+        userLabel.setFont(labelFont);
+        userLabel.setForeground(new Color(31, 41, 55));
         add(userLabel);
 
         userField = new JTextField("admin");
-        userField.setBounds(160, 90, 200, 30);
+        userField.setBounds(155, 100, 220, 32);
+        userField.setFont(fieldFont);
+        userField.setBackground(Color.WHITE);
+        userField.setBorder(fieldBorder);
         add(userField);
 
         JLabel passLabel = new JLabel("Password:");
-        passLabel.setBounds(60, 140, 100, 25);
+        passLabel.setBounds(55, 150, 100, 30);
+        passLabel.setFont(labelFont);
+        passLabel.setForeground(new Color(31, 41, 55));
         add(passLabel);
 
         passField = new JPasswordField("admin123");
-        passField.setBounds(160, 140, 200, 30);
+        passField.setBounds(155, 150, 220, 32);
+        passField.setFont(fieldFont);
+        passField.setBackground(Color.WHITE);
+        passField.setBorder(fieldBorder);
         add(passField);
 
-        loginButton = new JButton("Login");
-        loginButton.setBounds(160, 200, 200, 35);
+        loginButton = new JButton("Sign In");
+        loginButton.setBounds(155, 205, 220, 38);
+        loginButton.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        loginButton.setBackground(new Color(37, 99, 235));
+        loginButton.setForeground(Color.WHITE);
+        loginButton.setOpaque(true);
+        loginButton.setBorderPainted(false);
+        loginButton.setFocusPainted(false);
+        loginButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
         loginButton.addActionListener(this);
         add(loginButton);
     }
