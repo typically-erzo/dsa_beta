@@ -20,8 +20,8 @@ import java.util.List;
 public class ProductPanel extends JPanel implements ActionListener {
     private JTable table;
     private DefaultTableModel tableModel;
-    private JTextField idField, nameField, categoryField, qtyField, supplierField, priceField;
-    private JButton addButton, updateButton, deleteButton, sortBstButton, clearButton;
+    private JTextField searchField, idField, nameField, categoryField, qtyField, supplierField, priceField;
+    private JButton searchButton, showAllButton, addButton, updateButton, deleteButton, sortBstButton, clearButton;
     private InventoryService inventoryService;
 
     public ProductPanel() {
@@ -39,7 +39,29 @@ public class ProductPanel extends JPanel implements ActionListener {
                 BorderFactory.createEmptyBorder(2, 8, 2, 8)
         );
 
-        // Table & ScrollPane
+        JLabel lblSearch = new JLabel("Search Product:");
+        lblSearch.setBounds(25, 15, 115, 30);
+        lblSearch.setFont(labelFont);
+        lblSearch.setForeground(new Color(31, 41, 55));
+        add(lblSearch);
+
+        searchField = new JTextField();
+        searchField.setBounds(140, 15, 280, 30);
+        styleTextField(searchField, fieldFont, fieldBorder);
+        add(searchField);
+
+        searchButton = new JButton("Search (BST)");
+        searchButton.setBounds(430, 15, 130, 30);
+        styleButton(searchButton, new Color(37, 99, 235), btnFont);
+        searchButton.addActionListener(this);
+        add(searchButton);
+
+        showAllButton = new JButton("Show All");
+        showAllButton.setBounds(570, 15, 110, 30);
+        styleButton(showAllButton, new Color(100, 116, 139), btnFont);
+        showAllButton.addActionListener(this);
+        add(showAllButton);
+
         tableModel = new DefaultTableModel(new String[]{"ID", "Name", "Category", "Quantity", "Supplier ID", "Price ($)"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -50,7 +72,7 @@ public class ProductPanel extends JPanel implements ActionListener {
         styleTable(table);
 
         JScrollPane scrollPane = new JScrollPane(table);
-        scrollPane.setBounds(25, 20, 895, 290);
+        scrollPane.setBounds(25, 55, 895, 255);
         scrollPane.setBorder(BorderFactory.createLineBorder(new Color(203, 213, 225), 1));
         scrollPane.getViewport().setBackground(Color.WHITE);
         add(scrollPane);
@@ -223,7 +245,68 @@ public class ProductPanel extends JPanel implements ActionListener {
 
     @Override
     public void actionPerformed(ActionEvent e) {
-        if (e.getSource() == addButton) {
+        if (e.getSource() == searchButton) {
+            String query = searchField.getText().trim();
+            if (query.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Enter a Product ID, Name, Category, or exact Price to search.", "Search Input", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            try {
+                List<Product> products = inventoryService.getAllProducts();
+                ProductBST bst = new ProductBST();
+                for (Product p : products) {
+                    bst.insert(p);
+                }
+
+                tableModel.setRowCount(0);
+                boolean foundByPrice = false;
+                try {
+                    double targetPrice = Double.parseDouble(query);
+                    Product priceMatch = bst.searchByPrice(targetPrice); // O(log n) direct BST lookup
+                    if (priceMatch != null) {
+                        tableModel.addRow(new Object[]{
+                                priceMatch.getId(), priceMatch.getName(), priceMatch.getCategory(),
+                                priceMatch.getQuantity(), priceMatch.getSupplierId(), priceMatch.getPrice()
+                        });
+                        foundByPrice = true;
+                    }
+                } catch (NumberFormatException ignored) {
+                }
+
+                if (!foundByPrice) {
+                    List<Product> categoryMatches = bst.searchByCategory(query);
+                    if (!categoryMatches.isEmpty()) {
+                        for (Product p : categoryMatches) {
+                            tableModel.addRow(new Object[]{
+                                    p.getId(), p.getName(), p.getCategory(),
+                                    p.getQuantity(), p.getSupplierId(), p.getPrice()
+                            });
+                        }
+                    } else {
+                        String lowerQuery = query.toLowerCase();
+                        for (Product p : bst.inOrderTraversal()) {
+                            if (p.getId().toLowerCase().contains(lowerQuery)
+                                    || p.getName().toLowerCase().contains(lowerQuery)) {
+                                tableModel.addRow(new Object[]{
+                                        p.getId(), p.getName(), p.getCategory(),
+                                        p.getQuantity(), p.getSupplierId(), p.getPrice()
+                                });
+                            }
+                        }
+                    }
+                }
+
+                if (tableModel.getRowCount() == 0) {
+                    JOptionPane.showMessageDialog(this, "No products matched '" + query + "'.", "No Results", JOptionPane.INFORMATION_MESSAGE);
+                    refreshTable();
+                }
+            } catch (SQLException ex) {
+                JOptionPane.showMessageDialog(this, "Error searching products: " + ex.getMessage(), "Database Error", JOptionPane.ERROR_MESSAGE);
+            }
+        } else if (e.getSource() == showAllButton) {
+            searchField.setText("");
+            refreshTable();
+        } else if (e.getSource() == addButton) {
             if (!idField.isEnabled()) {
                 JOptionPane.showMessageDialog(this,
                         "You have selected an existing product row.\nClick 'Clear Form' to enter a new Product ID, or click 'Update Selected' to update this product.",
@@ -248,6 +331,11 @@ public class ProductPanel extends JPanel implements ActionListener {
                 int quantity = Integer.parseInt(qtyStr);
                 double price = Double.parseDouble(priceStr);
 
+                if (quantity < 0 || price <= 0) {
+                    JOptionPane.showMessageDialog(this, "Quantity cannot be negative and Price must be greater than 0.", "Validation Error", JOptionPane.WARNING_MESSAGE);
+                    return;
+                }
+
                 Product p = new Product(id, name, category, quantity, supplierId, price);
                 inventoryService.addProduct(p);
                 refreshTable();
@@ -255,8 +343,20 @@ public class ProductPanel extends JPanel implements ActionListener {
                 JOptionPane.showMessageDialog(this, "Product added successfully.");
             } catch (NumberFormatException nfe) {
                 JOptionPane.showMessageDialog(this, "Quantity must be an integer and Price must be a valid number.", "Input Error", JOptionPane.ERROR_MESSAGE);
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "Error adding product: " + ex.getMessage(), "Database Error", JOptionPane.ERROR_MESSAGE);
+            } catch (SQLException ex) {
+                if (ex.getErrorCode() == 1062) {
+                    JOptionPane.showMessageDialog(this,
+                            "Product ID '" + id + "' already exists.\nPlease use a unique Product ID.",
+                            "Duplicate Product ID",
+                            JOptionPane.WARNING_MESSAGE);
+                } else if (ex.getErrorCode() == 1452) {
+                    JOptionPane.showMessageDialog(this,
+                            "Supplier ID '" + supplierId + "' does not exist.\nPlease register this supplier in the Suppliers Directory tab first.",
+                            "Invalid Supplier ID",
+                            JOptionPane.WARNING_MESSAGE);
+                } else {
+                    JOptionPane.showMessageDialog(this, "Error adding product: " + ex.getMessage(), "Database Error", JOptionPane.ERROR_MESSAGE);
+                }
             }
         } else if (e.getSource() == updateButton) {
             String id = idField.getText().trim();
@@ -275,6 +375,11 @@ public class ProductPanel extends JPanel implements ActionListener {
                 int quantity = Integer.parseInt(qtyStr);
                 double price = Double.parseDouble(priceStr);
 
+                if (quantity < 0 || price <= 0) {
+                    JOptionPane.showMessageDialog(this, "Quantity cannot be negative and Price must be greater than 0.", "Validation Error", JOptionPane.WARNING_MESSAGE);
+                    return;
+                }
+
                 Product p = new Product(id, name, category, quantity, supplierId, price);
                 inventoryService.updateProduct(p);
                 refreshTable();
@@ -282,8 +387,15 @@ public class ProductPanel extends JPanel implements ActionListener {
                 JOptionPane.showMessageDialog(this, "Product updated successfully.");
             } catch (NumberFormatException nfe) {
                 JOptionPane.showMessageDialog(this, "Quantity must be an integer and Price must be a valid number.", "Input Error", JOptionPane.ERROR_MESSAGE);
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "Error updating product: " + ex.getMessage(), "Database Error", JOptionPane.ERROR_MESSAGE);
+            } catch (SQLException ex) {
+                if (ex.getErrorCode() == 1452) {
+                    JOptionPane.showMessageDialog(this,
+                            "Supplier ID '" + supplierId + "' does not exist.\nPlease register this supplier in the Suppliers Directory tab first.",
+                            "Invalid Supplier ID",
+                            JOptionPane.WARNING_MESSAGE);
+                } else {
+                    JOptionPane.showMessageDialog(this, "Error updating product: " + ex.getMessage(), "Database Error", JOptionPane.ERROR_MESSAGE);
+                }
             }
         } else if (e.getSource() == deleteButton) {
             String id = idField.getText().trim();

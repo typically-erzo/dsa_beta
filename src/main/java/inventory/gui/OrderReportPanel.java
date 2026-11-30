@@ -1,6 +1,9 @@
 package inventory.gui;
 
+import inventory.ds.InventoryLinkedList;
+import inventory.model.Product;
 import inventory.model.StockOrder;
+import inventory.service.InventoryService;
 import inventory.service.StockReportService;
 
 import javax.swing.*;
@@ -15,14 +18,21 @@ import java.time.LocalDate;
 import java.util.List;
 
 public class OrderReportPanel extends JPanel implements ActionListener {
+    private static final int LOW_STOCK_THRESHOLD = 10;
+
     private JTable table;
     private DefaultTableModel tableModel;
     private JTextField prodIdField, qtyField, costField;
-    private JButton orderButton, refreshButton;
+    private JButton orderButton, refreshButton, lowStockButton;
     private StockReportService reportService;
+    private InventoryService inventoryService;
+    private MainFrame mainFrame;
 
-    public OrderReportPanel() {
+    public OrderReportPanel(MainFrame mainFrame) {
+        this.mainFrame = mainFrame;
         reportService = new StockReportService();
+        inventoryService = new InventoryService();
+
         setLayout(null); // Pure absolute layout
         setBounds(0, 0, 950, 620);
         setBackground(new Color(244, 246, 249));
@@ -90,11 +100,17 @@ public class OrderReportPanel extends JPanel implements ActionListener {
         orderButton.addActionListener(this);
         add(orderButton);
 
-        refreshButton = new JButton("Refresh Report");
-        refreshButton.setBounds(220, 445, 170, 36);
+        refreshButton = new JButton("Restock Orders");
+        refreshButton.setBounds(220, 445, 165, 36);
         styleButton(refreshButton, new Color(37, 99, 235), btnFont);
         refreshButton.addActionListener(this);
         add(refreshButton);
+
+        lowStockButton = new JButton("Low-Stock Report");
+        lowStockButton.setBounds(400, 445, 175, 36);
+        styleButton(lowStockButton, new Color(217, 119, 6), btnFont);
+        lowStockButton.addActionListener(this);
+        add(lowStockButton);
 
         refreshTable();
     }
@@ -132,6 +148,7 @@ public class OrderReportPanel extends JPanel implements ActionListener {
     }
 
     public void refreshTable() {
+        tableModel.setColumnIdentifiers(new String[]{"Order ID", "Product ID", "Quantity", "Total Cost ($)", "Order Date"});
         tableModel.setRowCount(0);
         try {
             List<StockOrder> orders = reportService.getAllOrders();
@@ -140,6 +157,37 @@ public class OrderReportPanel extends JPanel implements ActionListener {
             }
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(this, "Error loading orders: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void showLowStockReport() {
+        tableModel.setColumnIdentifiers(new String[]{"Product ID", "Product Name", "Category", "Current Stock", "Supplier ID", "Status"});
+        tableModel.setRowCount(0);
+        try {
+            List<Product> products = inventoryService.getAllProducts();
+            InventoryLinkedList list = new InventoryLinkedList();
+            for (Product p : products) {
+                list.add(p);
+            }
+
+            int count = 0;
+            for (Product p : list.toList()) {
+                if (p.getQuantity() <= LOW_STOCK_THRESHOLD) {
+                    String status = (p.getQuantity() == 0) ? "OUT OF STOCK" : "LOW STOCK (<= " + LOW_STOCK_THRESHOLD + ")";
+                    tableModel.addRow(new Object[]{
+                            p.getId(), p.getName(), p.getCategory(), p.getQuantity(), p.getSupplierId(), status
+                    });
+                    count++;
+                }
+            }
+
+            if (count == 0) {
+                JOptionPane.showMessageDialog(this, "All products are adequately stocked (> " + LOW_STOCK_THRESHOLD + " units).", "Low-Stock Report", JOptionPane.INFORMATION_MESSAGE);
+            } else {
+                JOptionPane.showMessageDialog(this, count + " product(s) require restocking.", "Low-Stock Alert", JOptionPane.WARNING_MESSAGE);
+            }
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this, "Error generating low-stock report: " + e.getMessage(), "Database Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -159,6 +207,11 @@ public class OrderReportPanel extends JPanel implements ActionListener {
                 int quantity = Integer.parseInt(qtyStr);
                 double totalCost = Double.parseDouble(costStr);
 
+                if (quantity <= 0 || totalCost < 0) {
+                    JOptionPane.showMessageDialog(this, "Order quantity must be greater than 0 and Total Cost cannot be negative.", "Validation Error", JOptionPane.WARNING_MESSAGE);
+                    return;
+                }
+
                 StockOrder order = new StockOrder(
                         0,
                         prodId,
@@ -167,18 +220,33 @@ public class OrderReportPanel extends JPanel implements ActionListener {
                         LocalDate.now().toString()
                 );
                 reportService.placeOrder(order);
-                refreshTable();
                 prodIdField.setText("");
                 qtyField.setText("");
                 costField.setText("");
+
+                if (mainFrame != null) {
+                    mainFrame.refreshDependentPanel();
+                } else {
+                    refreshTable();
+                }
+
                 JOptionPane.showMessageDialog(this, "Stock order placed & inventory updated successfully.");
             } catch (NumberFormatException nfe) {
                 JOptionPane.showMessageDialog(this, "Quantity must be an integer and Total Cost must be a valid number.", "Input Error", JOptionPane.ERROR_MESSAGE);
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "Error placing order: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            } catch (SQLException ex) {
+                if (ex.getErrorCode() == 1452) {
+                    JOptionPane.showMessageDialog(this,
+                            "Product ID '" + prodId + "' does not exist.\nPlease add this product in the Products & Inventory tab first.",
+                            "Invalid Product ID",
+                            JOptionPane.WARNING_MESSAGE);
+                } else {
+                    JOptionPane.showMessageDialog(this, "Error placing order: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+                }
             }
         } else if (e.getSource() == refreshButton) {
             refreshTable();
+        } else if (e.getSource() == lowStockButton) {
+            showLowStockReport();
         }
     }
 }

@@ -20,7 +20,6 @@ public class MainFrame extends JFrame implements ActionListener {
         setLayout(null); // Pure absolute layout
         getContentPane().setBackground(new Color(226, 232, 240));
 
-        // Top Navigation Banner
         JPanel topBanner = new JPanel();
         topBanner.setLayout(null);
         topBanner.setBounds(0, 0, 980, 48);
@@ -46,8 +45,8 @@ public class MainFrame extends JFrame implements ActionListener {
         tabbedPane.setForeground(new Color(30, 41, 55));
 
         productPanel = new ProductPanel();
-        supplierPanel = new SupplierPanel();
-        orderReportPanel = new OrderReportPanel();
+        supplierPanel = new SupplierPanel(this);
+        orderReportPanel = new OrderReportPanel(this);
 
         tabbedPane.addTab("  Products & Inventory  ", productPanel);
         tabbedPane.addTab("  Suppliers Directory  ", supplierPanel);
