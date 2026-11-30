@@ -59,7 +59,7 @@ public class LoginFrame extends JFrame implements ActionListener {
         userLabel.setForeground(new Color(31, 41, 55));
         add(userLabel);
 
-        userField = new JTextField("admin");
+        userField = new JTextField("");
         userField.setBounds(155, 100, 220, 32);
         userField.setFont(fieldFont);
         userField.setBackground(Color.WHITE);
@@ -72,7 +72,7 @@ public class LoginFrame extends JFrame implements ActionListener {
         passLabel.setForeground(new Color(31, 41, 55));
         add(passLabel);
 
-        passField = new JPasswordField("admin123");
+        passField = new JPasswordField("");
         passField.setBounds(155, 150, 220, 32);
         passField.setFont(fieldFont);
         passField.setBackground(Color.WHITE);
@@ -104,7 +104,7 @@ public class LoginFrame extends JFrame implements ActionListener {
             }
 
             try (Connection conn = DBConnection.getConnection();
-                 PreparedStatement pstmt = conn.prepareStatement("SELECT * FROM users WHERE username=? AND password=?")) {
+                PreparedStatement pstmt = conn.prepareStatement("SELECT * FROM users WHERE username=? AND password=?")) {
                 pstmt.setString(1, username);
                 pstmt.setString(2, password);
                 ResultSet rs = pstmt.executeQuery();
