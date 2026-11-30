@@ -41,14 +41,14 @@ public class LoginFrame extends JFrame implements ActionListener {
         headerBanner.setBackground(new Color(30, 58, 138));
         add(headerBanner);
 
-        JLabel titleLabel = new JLabel("System Login", SwingConstants.CENTER);
-        titleLabel.setBounds(0, 12, 450, 28);
+        JLabel titleLabel = new JLabel("System Login");
+        titleLabel.setBounds(160, 12, 200, 28);
         titleLabel.setFont(titleFont);
         titleLabel.setForeground(Color.WHITE);
         headerBanner.add(titleLabel);
 
-        JLabel subLabel = new JLabel("Inventory Management Portal", SwingConstants.CENTER);
-        subLabel.setBounds(0, 40, 450, 20);
+        JLabel subLabel = new JLabel("Inventory Management Portal");
+        subLabel.setBounds(145, 40, 220, 20);
         subLabel.setFont(subtitleFont);
         subLabel.setForeground(new Color(191, 219, 254));
         headerBanner.add(subLabel);
