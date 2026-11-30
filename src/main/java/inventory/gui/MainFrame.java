@@ -33,8 +33,8 @@ public class MainFrame extends JFrame implements ActionListener {
         appTitle.setForeground(Color.WHITE);
         topBanner.add(appTitle);
 
-        JLabel adminBadge = new JLabel("Admin Session", SwingConstants.RIGHT);
-        adminBadge.setBounds(750, 12, 200, 24);
+        JLabel adminBadge = new JLabel("Admin Session");
+        adminBadge.setBounds(860, 12, 100, 24);
         adminBadge.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         adminBadge.setForeground(new Color(191, 219, 254));
         topBanner.add(adminBadge);
