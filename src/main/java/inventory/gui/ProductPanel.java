@@ -6,7 +6,10 @@ import inventory.ds.ProductBST;
 import inventory.ds.InventoryLinkedList;
 
 import javax.swing.*;
+import javax.swing.border.Border;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.JTableHeader;
+import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
@@ -23,8 +26,18 @@ public class ProductPanel extends JPanel implements ActionListener {
 
     public ProductPanel() {
         inventoryService = new InventoryService();
-        setLayout(null);
-        setBounds(0, 0, 960, 680);
+        setLayout(null); // Pure absolute layout
+        setBounds(0, 0, 950, 620);
+        setBackground(new Color(244, 246, 249));
+
+        Font labelFont = new Font("Segoe UI", Font.BOLD, 13);
+        Font fieldFont = new Font("Segoe UI", Font.PLAIN, 13);
+        Font btnFont = new Font("Segoe UI", Font.BOLD, 12);
+
+        Border fieldBorder = BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(203, 213, 225), 1),
+                BorderFactory.createEmptyBorder(2, 8, 2, 8)
+        );
 
         // Table & ScrollPane
         tableModel = new DefaultTableModel(new String[]{"ID", "Name", "Category", "Quantity", "Supplier ID", "Price ($)"}, 0) {
@@ -34,8 +47,12 @@ public class ProductPanel extends JPanel implements ActionListener {
             }
         };
         table = new JTable(tableModel);
+        styleTable(table);
+
         JScrollPane scrollPane = new JScrollPane(table);
-        scrollPane.setBounds(30, 30, 900, 300);
+        scrollPane.setBounds(25, 20, 895, 290);
+        scrollPane.setBorder(BorderFactory.createLineBorder(new Color(203, 213, 225), 1));
+        scrollPane.getViewport().setBackground(Color.WHITE);
         add(scrollPane);
 
         table.addMouseListener(new MouseAdapter() {
@@ -49,89 +66,141 @@ public class ProductPanel extends JPanel implements ActionListener {
                     qtyField.setText(tableModel.getValueAt(row, 3).toString());
                     supplierField.setText(tableModel.getValueAt(row, 4).toString());
                     priceField.setText(tableModel.getValueAt(row, 5).toString());
-                    idField.setEnabled(false); // Locked for updating existing entity
+                    idField.setEnabled(false);
+                    idField.setBackground(new Color(226, 232, 240));
                 }
             }
         });
 
-        // Form Fields (Row 1 - Y: 350)
         JLabel lblId = new JLabel("Product ID:");
-        lblId.setBounds(30, 350, 100, 25);
+        lblId.setBounds(25, 335, 100, 28);
+        lblId.setFont(labelFont);
+        lblId.setForeground(new Color(31, 41, 55));
         add(lblId);
 
         idField = new JTextField();
-        idField.setBounds(140, 350, 280, 25);
+        idField.setBounds(135, 335, 285, 28);
+        styleTextField(idField, fieldFont, fieldBorder);
         add(idField);
 
         JLabel lblName = new JLabel("Name:");
-        lblName.setBounds(490, 350, 100, 25);
+        lblName.setBounds(485, 335, 100, 28);
+        lblName.setFont(labelFont);
+        lblName.setForeground(new Color(31, 41, 55));
         add(lblName);
 
         nameField = new JTextField();
-        nameField.setBounds(600, 350, 280, 25);
+        nameField.setBounds(595, 335, 285, 28);
+        styleTextField(nameField, fieldFont, fieldBorder);
         add(nameField);
 
-        // Form Fields (Row 2 - Y: 390)
         JLabel lblCategory = new JLabel("Category:");
-        lblCategory.setBounds(30, 390, 100, 25);
+        lblCategory.setBounds(25, 378, 100, 28);
+        lblCategory.setFont(labelFont);
+        lblCategory.setForeground(new Color(31, 41, 55));
         add(lblCategory);
 
         categoryField = new JTextField();
-        categoryField.setBounds(140, 390, 280, 25);
+        categoryField.setBounds(135, 378, 285, 28);
+        styleTextField(categoryField, fieldFont, fieldBorder);
         add(categoryField);
 
         JLabel lblQty = new JLabel("Quantity:");
-        lblQty.setBounds(490, 390, 100, 25);
+        lblQty.setBounds(485, 378, 100, 28);
+        lblQty.setFont(labelFont);
+        lblQty.setForeground(new Color(31, 41, 55));
         add(lblQty);
 
         qtyField = new JTextField();
-        qtyField.setBounds(600, 390, 280, 25);
+        qtyField.setBounds(595, 378, 285, 28);
+        styleTextField(qtyField, fieldFont, fieldBorder);
         add(qtyField);
 
-        // Form Fields (Row 3 - Y: 430)
         JLabel lblSupplier = new JLabel("Supplier ID:");
-        lblSupplier.setBounds(30, 430, 100, 25);
+        lblSupplier.setBounds(25, 421, 100, 28);
+        lblSupplier.setFont(labelFont);
+        lblSupplier.setForeground(new Color(31, 41, 55));
         add(lblSupplier);
 
         supplierField = new JTextField();
-        supplierField.setBounds(140, 430, 280, 25);
+        supplierField.setBounds(135, 421, 285, 28);
+        styleTextField(supplierField, fieldFont, fieldBorder);
         add(supplierField);
 
         JLabel lblPrice = new JLabel("Price ($):");
-        lblPrice.setBounds(490, 430, 100, 25);
+        lblPrice.setBounds(485, 421, 100, 28);
+        lblPrice.setFont(labelFont);
+        lblPrice.setForeground(new Color(31, 41, 55));
         add(lblPrice);
 
         priceField = new JTextField();
-        priceField.setBounds(600, 430, 280, 25);
+        priceField.setBounds(595, 421, 285, 28);
+        styleTextField(priceField, fieldFont, fieldBorder);
         add(priceField);
 
-        // Action Buttons (Y: 490)
         addButton = new JButton("Add Product");
-        addButton.setBounds(30, 490, 150, 35);
+        addButton.setBounds(25, 480, 150, 36);
+        styleButton(addButton, new Color(16, 185, 129), btnFont);
         addButton.addActionListener(this);
         add(addButton);
 
         updateButton = new JButton("Update Selected");
-        updateButton.setBounds(190, 490, 150, 35);
+        updateButton.setBounds(188, 480, 155, 36);
+        styleButton(updateButton, new Color(37, 99, 235), btnFont);
         updateButton.addActionListener(this);
         add(updateButton);
 
         deleteButton = new JButton("Delete Product");
-        deleteButton.setBounds(350, 490, 150, 35);
+        deleteButton.setBounds(356, 480, 150, 36);
+        styleButton(deleteButton, new Color(220, 38, 38), btnFont);
         deleteButton.addActionListener(this);
         add(deleteButton);
 
         sortBstButton = new JButton("Sort by Price (BST)");
-        sortBstButton.setBounds(510, 490, 180, 35);
+        sortBstButton.setBounds(519, 480, 180, 36);
+        styleButton(sortBstButton, new Color(124, 58, 237), btnFont);
         sortBstButton.addActionListener(this);
         add(sortBstButton);
 
         clearButton = new JButton("Clear Form");
-        clearButton.setBounds(700, 490, 140, 35);
+        clearButton.setBounds(712, 480, 140, 36);
+        styleButton(clearButton, new Color(100, 116, 139), btnFont);
         clearButton.addActionListener(this);
         add(clearButton);
 
         refreshTable();
+    }
+
+    private void styleTable(JTable t) {
+        t.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        t.setRowHeight(28);
+        t.setGridColor(new Color(226, 232, 240));
+        t.setSelectionBackground(new Color(219, 234, 254));
+        t.setSelectionForeground(new Color(30, 58, 138));
+        t.setShowVerticalLines(false);
+
+        JTableHeader header = t.getTableHeader();
+        header.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        header.setBackground(new Color(30, 41, 59));
+        header.setForeground(Color.WHITE);
+        header.setPreferredSize(new Dimension(0, 32));
+    }
+
+    private void styleTextField(JTextField field, Font font, Border border) {
+        field.setFont(font);
+        field.setBackground(Color.WHITE);
+        field.setForeground(new Color(15, 23, 42));
+        field.setBorder(border);
+    }
+
+    private void styleButton(JButton btn, Color bg, Font font) {
+        btn.setFont(font);
+        btn.setBackground(bg);
+        btn.setForeground(Color.WHITE);
+        btn.setOpaque(true);
+        btn.setBorderPainted(false);
+        btn.setFocusPainted(false);
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
     }
 
     public void refreshTable() {
@@ -142,7 +211,6 @@ public class ProductPanel extends JPanel implements ActionListener {
             for (Product p : products) {
                 list.add(p);
             }
-
             for (Product p : list.toList()) {
                 tableModel.addRow(new Object[]{
                         p.getId(), p.getName(), p.getCategory(), p.getQuantity(), p.getSupplierId(), p.getPrice()
@@ -156,12 +224,11 @@ public class ProductPanel extends JPanel implements ActionListener {
     @Override
     public void actionPerformed(ActionEvent e) {
         if (e.getSource() == addButton) {
-            // Guard: If an existing row was selected, instruct the user to use Clear Form first or click Update
             if (!idField.isEnabled()) {
-                JOptionPane.showMessageDialog(this, 
-                    "You have selected an existing product row.\nClick 'Clear Form' to enter a new Product ID, or click 'Update Selected' to update this product.", 
-                    "Action Not Allowed", 
-                    JOptionPane.WARNING_MESSAGE);
+                JOptionPane.showMessageDialog(this,
+                        "You have selected an existing product row.\nClick 'Clear Form' to enter a new Product ID, or click 'Update Selected' to update this product.",
+                        "Action Not Allowed",
+                        JOptionPane.WARNING_MESSAGE);
                 return;
             }
 
@@ -258,6 +325,7 @@ public class ProductPanel extends JPanel implements ActionListener {
     private void clearForm() {
         idField.setText("");
         idField.setEnabled(true);
+        idField.setBackground(Color.WHITE);
         nameField.setText("");
         categoryField.setText("");
         qtyField.setText("");

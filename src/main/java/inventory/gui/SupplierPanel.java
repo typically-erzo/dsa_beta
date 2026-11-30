@@ -5,7 +5,10 @@ import inventory.service.SupplierRegistryService;
 import inventory.ds.SupplierHashTable;
 
 import javax.swing.*;
+import javax.swing.border.Border;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.JTableHeader;
+import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
@@ -23,8 +26,18 @@ public class SupplierPanel extends JPanel implements ActionListener {
 
     public SupplierPanel() {
         supplierService = new SupplierRegistryService();
-        setLayout(null);
-        setBounds(0, 0, 960, 680);
+        setLayout(null); // Pure absolute layout
+        setBounds(0, 0, 950, 620);
+        setBackground(new Color(244, 246, 249));
+
+        Font labelFont = new Font("Segoe UI", Font.BOLD, 13);
+        Font fieldFont = new Font("Segoe UI", Font.PLAIN, 13);
+        Font btnFont = new Font("Segoe UI", Font.BOLD, 12);
+
+        Border fieldBorder = BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(203, 213, 225), 1),
+                BorderFactory.createEmptyBorder(2, 8, 2, 8)
+        );
 
         tableModel = new DefaultTableModel(new String[]{"Supplier ID", "Name", "Contact Info", "Address"}, 0) {
             @Override
@@ -33,8 +46,12 @@ public class SupplierPanel extends JPanel implements ActionListener {
             }
         };
         table = new JTable(tableModel);
+        styleTable(table);
+
         JScrollPane scrollPane = new JScrollPane(table);
-        scrollPane.setBounds(30, 30, 900, 300);
+        scrollPane.setBounds(25, 20, 895, 290);
+        scrollPane.setBorder(BorderFactory.createLineBorder(new Color(203, 213, 225), 1));
+        scrollPane.getViewport().setBackground(Color.WHITE);
         add(scrollPane);
 
         table.addMouseListener(new MouseAdapter() {
@@ -47,66 +64,112 @@ public class SupplierPanel extends JPanel implements ActionListener {
                     contactField.setText(tableModel.getValueAt(row, 2).toString());
                     addressField.setText(tableModel.getValueAt(row, 3).toString());
                     idField.setEnabled(false);
+                    idField.setBackground(new Color(226, 232, 240));
                 }
             }
         });
 
-        // Form Fields (Row 1 - Y: 350)
         JLabel lblId = new JLabel("Supplier ID:");
-        lblId.setBounds(30, 350, 100, 25);
+        lblId.setBounds(25, 340, 100, 28);
+        lblId.setFont(labelFont);
+        lblId.setForeground(new Color(31, 41, 55));
         add(lblId);
 
         idField = new JTextField();
-        idField.setBounds(140, 350, 300, 25);
+        idField.setBounds(135, 340, 300, 28);
+        styleTextField(idField, fieldFont, fieldBorder);
         add(idField);
 
         JLabel lblName = new JLabel("Name:");
-        lblName.setBounds(490, 350, 100, 25);
+        lblName.setBounds(485, 340, 100, 28);
+        lblName.setFont(labelFont);
+        lblName.setForeground(new Color(31, 41, 55));
         add(lblName);
 
         nameField = new JTextField();
-        nameField.setBounds(600, 350, 300, 25);
+        nameField.setBounds(595, 340, 300, 28);
+        styleTextField(nameField, fieldFont, fieldBorder);
         add(nameField);
 
-        // Form Fields (Row 2 - Y: 390)
         JLabel lblContact = new JLabel("Contact:");
-        lblContact.setBounds(30, 390, 100, 25);
+        lblContact.setBounds(25, 385, 100, 28);
+        lblContact.setFont(labelFont);
+        lblContact.setForeground(new Color(31, 41, 55));
         add(lblContact);
 
         contactField = new JTextField();
-        contactField.setBounds(140, 390, 300, 25);
+        contactField.setBounds(135, 385, 300, 28);
+        styleTextField(contactField, fieldFont, fieldBorder);
         add(contactField);
 
         JLabel lblAddress = new JLabel("Address:");
-        lblAddress.setBounds(490, 390, 100, 25);
+        lblAddress.setBounds(485, 385, 100, 28);
+        lblAddress.setFont(labelFont);
+        lblAddress.setForeground(new Color(31, 41, 55));
         add(lblAddress);
 
         addressField = new JTextField();
-        addressField.setBounds(600, 390, 300, 25);
+        addressField.setBounds(595, 385, 300, 28);
+        styleTextField(addressField, fieldFont, fieldBorder);
         add(addressField);
 
-        // Action Buttons (Y: 450)
         addButton = new JButton("Add Supplier");
-        addButton.setBounds(30, 450, 160, 35);
+        addButton.setBounds(25, 445, 160, 36);
+        styleButton(addButton, new Color(16, 185, 129), btnFont);
         addButton.addActionListener(this);
         add(addButton);
 
         updateButton = new JButton("Update Selected");
-        updateButton.setBounds(210, 450, 160, 35);
+        updateButton.setBounds(200, 445, 165, 36);
+        styleButton(updateButton, new Color(37, 99, 235), btnFont);
         updateButton.addActionListener(this);
         add(updateButton);
 
         deleteButton = new JButton("Delete Supplier");
-        deleteButton.setBounds(390, 450, 160, 35);
+        deleteButton.setBounds(380, 445, 160, 36);
+        styleButton(deleteButton, new Color(220, 38, 38), btnFont);
         deleteButton.addActionListener(this);
         add(deleteButton);
 
         clearButton = new JButton("Clear Form");
-        clearButton.setBounds(570, 450, 140, 35);
+        clearButton.setBounds(555, 445, 140, 36);
+        styleButton(clearButton, new Color(100, 116, 139), btnFont);
         clearButton.addActionListener(this);
         add(clearButton);
 
         refreshTable();
+    }
+
+    private void styleTable(JTable t) {
+        t.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        t.setRowHeight(28);
+        t.setGridColor(new Color(226, 232, 240));
+        t.setSelectionBackground(new Color(219, 234, 254));
+        t.setSelectionForeground(new Color(30, 58, 138));
+        t.setShowVerticalLines(false);
+
+        JTableHeader header = t.getTableHeader();
+        header.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        header.setBackground(new Color(30, 41, 59));
+        header.setForeground(Color.WHITE);
+        header.setPreferredSize(new Dimension(0, 32));
+    }
+
+    private void styleTextField(JTextField field, Font font, Border border) {
+        field.setFont(font);
+        field.setBackground(Color.WHITE);
+        field.setForeground(new Color(15, 23, 42));
+        field.setBorder(border);
+    }
+
+    private void styleButton(JButton btn, Color bg, Font font) {
+        btn.setFont(font);
+        btn.setBackground(bg);
+        btn.setForeground(Color.WHITE);
+        btn.setOpaque(true);
+        btn.setBorderPainted(false);
+        btn.setFocusPainted(false);
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
     }
 
     public void refreshTable() {
@@ -166,9 +229,9 @@ public class SupplierPanel extends JPanel implements ActionListener {
             String address = addressField.getText().trim();
 
             if (id.isEmpty() || name.isEmpty() || contact.isEmpty() || address.isEmpty()) {
-                JOptionPane.showMessageDialog(this, 
-                        "Select a supplier from the table to update, and make sure all fields are filled.", 
-                        "Validation Error", 
+                JOptionPane.showMessageDialog(this,
+                        "Select a supplier from the table to update, and make sure all fields are filled.",
+                        "Validation Error",
                         JOptionPane.WARNING_MESSAGE);
                 return;
             }
@@ -204,6 +267,7 @@ public class SupplierPanel extends JPanel implements ActionListener {
     private void clearForm() {
         idField.setText("");
         idField.setEnabled(true);
+        idField.setBackground(Color.WHITE);
         nameField.setText("");
         contactField.setText("");
         addressField.setText("");
