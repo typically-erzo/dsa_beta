@@ -84,10 +84,10 @@ public class SupplierPanel extends JPanel implements ActionListener {
             public void mouseClicked(MouseEvent e) {
                 int row = table.getSelectedRow();
                 if (row != -1) {
-                    idField.setText(tableModel.getValueAt(row, 0).toString());
-                    nameField.setText(tableModel.getValueAt(row, 1).toString());
-                    contactField.setText(tableModel.getValueAt(row, 2).toString());
-                    addressField.setText(tableModel.getValueAt(row, 3).toString());
+                    idField.setText(String.valueOf(tableModel.getValueAt(row, 0)));
+                    nameField.setText(String.valueOf(tableModel.getValueAt(row, 1)));
+                    contactField.setText(String.valueOf(tableModel.getValueAt(row, 2)));
+                    addressField.setText(String.valueOf(tableModel.getValueAt(row, 3)));
                     idField.setEnabled(false);
                     idField.setBackground(new Color(226, 232, 240));
                 }
@@ -311,10 +311,17 @@ public class SupplierPanel extends JPanel implements ActionListener {
 
             try {
                 Supplier s = new Supplier(id, name, contact, address);
-                supplierService.updateSupplier(s);
+                boolean updated = supplierService.updateSupplier(s);
                 refreshTable();
                 clearForm();
-                JOptionPane.showMessageDialog(this, "Supplier updated successfully.");
+                if (updated) {
+                    JOptionPane.showMessageDialog(this, "Supplier updated successfully.");
+                } else {
+                    JOptionPane.showMessageDialog(this,
+                            "Supplier ID '" + id + "' no longer exists. Nothing was updated.",
+                            "Not Found",
+                            JOptionPane.WARNING_MESSAGE);
+                }
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(this, "Error updating supplier: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
             }
@@ -325,7 +332,7 @@ public class SupplierPanel extends JPanel implements ActionListener {
                 return;
             }
             int confirm = JOptionPane.showConfirmDialog(this,
-                    "Are you sure you want to delete Supplier '" + id + "'?\nAny products linked to this supplier may also be removed.",
+                    "Are you sure you want to delete Supplier '" + id + "'?",
                     "Confirm Delete",
                     JOptionPane.YES_NO_OPTION,
                     JOptionPane.WARNING_MESSAGE);
@@ -333,14 +340,21 @@ public class SupplierPanel extends JPanel implements ActionListener {
                 return;
             }
             try {
-                supplierService.deleteSupplier(id);
+                boolean deleted = supplierService.deleteSupplier(id);
                 clearForm();
                 if (mainFrame != null) {
                     mainFrame.refreshDependentPanel();
                 } else {
                     refreshTable();
                 }
-                JOptionPane.showMessageDialog(this, "Supplier deleted successfully.");
+                if (deleted) {
+                    JOptionPane.showMessageDialog(this, "Supplier deleted successfully.");
+                } else {
+                    JOptionPane.showMessageDialog(this,
+                            "Supplier ID '" + id + "' no longer exists. Nothing was deleted.",
+                            "Not Found",
+                            JOptionPane.WARNING_MESSAGE);
+                }
             } catch (SQLException ex) {
                 if (ex.getErrorCode() == 1451) {
                     JOptionPane.showMessageDialog(this,

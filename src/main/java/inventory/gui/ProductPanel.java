@@ -82,12 +82,13 @@ public class ProductPanel extends JPanel implements ActionListener {
             public void mouseClicked(MouseEvent e) {
                 int row = table.getSelectedRow();
                 if (row != -1) {
-                    idField.setText(tableModel.getValueAt(row, 0).toString());
-                    nameField.setText(tableModel.getValueAt(row, 1).toString());
-                    categoryField.setText(tableModel.getValueAt(row, 2).toString());
-                    qtyField.setText(tableModel.getValueAt(row, 3).toString());
-                    supplierField.setText(tableModel.getValueAt(row, 4).toString());
-                    priceField.setText(tableModel.getValueAt(row, 5).toString());
+                    idField.setText(String.valueOf(tableModel.getValueAt(row, 0)));
+                    nameField.setText(String.valueOf(tableModel.getValueAt(row, 1)));
+                    categoryField.setText(String.valueOf(tableModel.getValueAt(row, 2)));
+                    qtyField.setText(String.valueOf(tableModel.getValueAt(row, 3)));
+                    Object sup = tableModel.getValueAt(row, 4);
+                    supplierField.setText(sup == null ? "" : sup.toString());
+                    priceField.setText(String.valueOf(tableModel.getValueAt(row, 5)));
                     idField.setEnabled(false);
                     idField.setBackground(new Color(226, 232, 240));
                 }
@@ -381,10 +382,17 @@ public class ProductPanel extends JPanel implements ActionListener {
                 }
 
                 Product p = new Product(id, name, category, quantity, supplierId, price);
-                inventoryService.updateProduct(p);
+                boolean updated = inventoryService.updateProduct(p);
                 refreshTable();
                 clearForm();
-                JOptionPane.showMessageDialog(this, "Product updated successfully.");
+                if (updated) {
+                    JOptionPane.showMessageDialog(this, "Product updated successfully.");
+                } else {
+                    JOptionPane.showMessageDialog(this,
+                            "Product ID '" + id + "' no longer exists. Nothing was updated.",
+                            "Not Found",
+                            JOptionPane.WARNING_MESSAGE);
+                }
             } catch (NumberFormatException nfe) {
                 JOptionPane.showMessageDialog(this, "Quantity must be an integer and Price must be a valid number.", "Input Error", JOptionPane.ERROR_MESSAGE);
             } catch (SQLException ex) {
@@ -403,13 +411,35 @@ public class ProductPanel extends JPanel implements ActionListener {
                 JOptionPane.showMessageDialog(this, "Select a product to delete.", "Warning", JOptionPane.WARNING_MESSAGE);
                 return;
             }
+            int confirm = JOptionPane.showConfirmDialog(this,
+                    "Are you sure you want to delete Product '" + id + "'?",
+                    "Confirm Delete",
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.WARNING_MESSAGE);
+            if (confirm != JOptionPane.YES_OPTION) {
+                return;
+            }
             try {
-                inventoryService.deleteProduct(id);
+                boolean deleted = inventoryService.deleteProduct(id);
                 refreshTable();
                 clearForm();
-                JOptionPane.showMessageDialog(this, "Product deleted successfully.");
+                if (deleted) {
+                    JOptionPane.showMessageDialog(this, "Product deleted successfully.");
+                } else {
+                    JOptionPane.showMessageDialog(this,
+                            "Product ID '" + id + "' no longer exists. Nothing was deleted.",
+                            "Not Found",
+                            JOptionPane.WARNING_MESSAGE);
+                }
             } catch (SQLException ex) {
-                JOptionPane.showMessageDialog(this, "Error deleting product: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+                if (ex.getErrorCode() == 1451) {
+                    JOptionPane.showMessageDialog(this,
+                            "Cannot delete Product '" + id + "' because it has stock order history.",
+                            "Product In Use",
+                            JOptionPane.WARNING_MESSAGE);
+                } else {
+                    JOptionPane.showMessageDialog(this, "Error deleting product: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+                }
             }
         } else if (e.getSource() == sortBstButton) {
             try {
