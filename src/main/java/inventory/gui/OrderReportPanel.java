@@ -23,10 +23,11 @@ public class OrderReportPanel extends JPanel implements ActionListener {
     private JTable table;
     private DefaultTableModel tableModel;
     private JTextField prodIdField, qtyField, costField;
-    private JButton orderButton, refreshButton, lowStockButton;
+    private JButton orderButton, refreshButton, lowStockButton, cancelButton;
     private StockReportService reportService;
     private InventoryService inventoryService;
     private MainFrame mainFrame;
+    private boolean showingOrders = true; // false while the low-stock report is displayed
 
     public OrderReportPanel(MainFrame mainFrame) {
         this.mainFrame = mainFrame;
@@ -112,6 +113,12 @@ public class OrderReportPanel extends JPanel implements ActionListener {
         lowStockButton.addActionListener(this);
         add(lowStockButton);
 
+        cancelButton = new JButton("Cancel Order");
+        cancelButton.setBounds(590, 445, 165, 36);
+        styleButton(cancelButton, new Color(220, 38, 38), btnFont);
+        cancelButton.addActionListener(this);
+        add(cancelButton);
+
         refreshTable();
     }
 
@@ -148,6 +155,7 @@ public class OrderReportPanel extends JPanel implements ActionListener {
     }
 
     public void refreshTable() {
+        showingOrders = true;
         tableModel.setColumnIdentifiers(new String[]{"Order ID", "Product ID", "Quantity", "Total Cost ($)", "Order Date"});
         tableModel.setRowCount(0);
         try {
@@ -161,6 +169,7 @@ public class OrderReportPanel extends JPanel implements ActionListener {
     }
 
     private void showLowStockReport() {
+        showingOrders = false;
         tableModel.setColumnIdentifiers(new String[]{"Product ID", "Product Name", "Category", "Current Stock", "Supplier ID", "Status"});
         tableModel.setRowCount(0);
         try {
@@ -247,6 +256,61 @@ public class OrderReportPanel extends JPanel implements ActionListener {
             refreshTable();
         } else if (e.getSource() == lowStockButton) {
             showLowStockReport();
+        } else if (e.getSource() == cancelButton) {
+            if (!showingOrders) {
+                JOptionPane.showMessageDialog(this,
+                        "Click 'Restock Orders' to show the order list first, then select an order to cancel.",
+                        "Cancel Order",
+                        JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+
+            int row = table.getSelectedRow();
+            if (row == -1) {
+                JOptionPane.showMessageDialog(this, "Select an order from the table to cancel.", "Warning", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+
+            int orderId = Integer.parseInt(String.valueOf(tableModel.getValueAt(row, 0)));
+            String productId = String.valueOf(tableModel.getValueAt(row, 1));
+            String qty = String.valueOf(tableModel.getValueAt(row, 2));
+
+            int confirm = JOptionPane.showConfirmDialog(this,
+                    "Cancel Order #" + orderId + " (" + qty + " unit(s) of " + productId + ")?\n"
+                            + "The stock added by this order will be removed from the product.",
+                    "Confirm Cancel Order",
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.WARNING_MESSAGE);
+            if (confirm != JOptionPane.YES_OPTION) {
+                return;
+            }
+
+            try {
+                boolean cancelled = reportService.cancelOrder(orderId);
+                if (mainFrame != null) {
+                    mainFrame.refreshDependentPanel();
+                } else {
+                    refreshTable();
+                }
+                if (cancelled) {
+                    JOptionPane.showMessageDialog(this, "Order cancelled and stock adjusted successfully.");
+                } else {
+                    JOptionPane.showMessageDialog(this,
+                            "Order #" + orderId + " no longer exists. Nothing was cancelled.",
+                            "Not Found",
+                            JOptionPane.WARNING_MESSAGE);
+                }
+            } catch (SQLException ex) {
+                if (ex.getErrorCode() == StockReportService.ERR_INSUFFICIENT_STOCK) {
+                    JOptionPane.showMessageDialog(this,
+                            "Cannot cancel Order #" + orderId + " because " + productId
+                                    + " no longer has enough stock to reverse it.",
+                            "Insufficient Stock",
+                            JOptionPane.WARNING_MESSAGE);
+                } else {
+                    JOptionPane.showMessageDialog(this, "Error cancelling order: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+                }
+            }
         }
     }
 }
